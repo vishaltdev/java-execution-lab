@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Replay a Java HashSet sliding window on abba and see why its nested loop still takes linear time.">
+<title>Why is the LeetCode 3 sliding window O(n)? | Java Execution Lab</title>
+<style>
+:root{color-scheme:dark}body{background:#0e1524;color:#edf3ff;font:17px/1.65 system-ui;max-width:750px;margin:auto;padding:32px 20px}a{color:#9aebd0}h1{font-size:clamp(30px,6vw,50px);line-height:1.12}article{background:#151f32;border:1px solid #30405a;border-radius:16px;padding:20px;margin:24px 0}.action{display:inline-block;padding:9px 14px;border-radius:8px;background:#9aebd0;color:#102c25;font-weight:700}code{color:#9bd7ff}
+</style>
+<main><a href="./">Java Execution Lab</a><h1>Why is the LeetCode 3 sliding window O(n)?</h1><p>Replay a Java HashSet sliding window on abba and see why its nested loop still takes linear time.</p>
+<a class="action" href="./sliding-window-replay.html">Open interactive trace →</a>
+<article><h2>How it works</h2><p>The right pointer <code>j</code> advances once per character. The left pointer <code>i</code> advances only when a character is removed, and it never moves backward. Across the entire run there are at most <code>n</code> right moves and <code>n</code> left moves. With expected constant-time HashSet operations, total time is O(n).</p><h2>Try this in the trace</h2><p>When the second <code>b</code> arrives in <code>abba</code>, the inner loop removes <code>a</code> first. The duplicate is still present, so it removes the first <code>b</code> next. Step through both removals and watch <code>i</code> advance.</p></article>
+<nav aria-label="More Java lessons"><a href="./java-pass-by-value.html">Java references</a> · <a href="./insertion-sort-java.html">Insertion sort</a> · <a href="./sliding-window-java.html">Sliding window</a></nav></main></html>

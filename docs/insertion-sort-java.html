@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Watch an array cell change while the caller and its helper share the same Java array.">
+<title>Insertion sort in Java, step by step | Java Execution Lab</title>
+<style>
+:root{color-scheme:dark}body{background:#0e1524;color:#edf3ff;font:17px/1.65 system-ui;max-width:750px;margin:auto;padding:32px 20px}a{color:#9aebd0}h1{font-size:clamp(30px,6vw,50px);line-height:1.12}article{background:#151f32;border:1px solid #30405a;border-radius:16px;padding:20px;margin:24px 0}.action{display:inline-block;padding:9px 14px;border-radius:8px;background:#9aebd0;color:#102c25;font-weight:700}code{color:#9bd7ff}
+</style>
+<main><a href="./">Java Execution Lab</a><h1>Insertion sort in Java, step by step</h1><p>Watch an array cell change while the caller and its helper share the same Java array.</p>
+<a class="action" href="./?demo=array">Open interactive trace →</a>
+<article><h2>How it works</h2><p>Insertion sort keeps the processed prefix sorted. It saves the next value in <code>key</code>, shifts larger values one position to the right, and writes <code>key</code> into the opening. The helper’s parameter and the caller’s local refer to one array, so the caller sees the same edits.</p><h2>Try this in the trace</h2><p>Watch the first shift: the array can temporarily contain a duplicated value because the displaced value is held in <code>key</code>. Predict the array after the next insertion.</p></article>
+<nav aria-label="More Java lessons"><a href="./java-pass-by-value.html">Java references</a> · <a href="./insertion-sort-java.html">Insertion sort</a> · <a href="./sliding-window-java.html">Sliding window</a></nav></main></html>
