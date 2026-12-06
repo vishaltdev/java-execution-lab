@@ -1443,10 +1443,24 @@ function renderMemory() {
             c.append(wrap);
         } else {
             c.append(h('small', { text: summary(o) }));
-            const wrap = h('div', { class: 'mslots' });
-            const items = o.items || (o.entries || []).map(e => e.k);
-            items.slice(0, 24).forEach((v, i) => wrap.append(slot(o.items ? String(i) : 'key', v, false)));
-            c.append(wrap);
+            if (o.items) {
+                const wrap = h('div', { class: 'mslots' });
+                o.items.slice(0, 24).forEach((v, i) => wrap.append(slot(String(i), v, old?.items && !same(old.items[i], v))));
+                c.append(wrap);
+            } else {
+                // maps and sets: one row per entry, key on the left and its value on the right
+                const isSet = o.kind === 'set' || o.set;
+                const before = new Map((old?.entries || []).map(e => [JSON.stringify(e.k), e]));
+                const bucketOf = new Map();
+                for (const b of o.buckets || []) for (const e of b.chain) bucketOf.set(JSON.stringify(e.k), b.i);
+                for (const e of (o.entries || []).slice(0, 32)) {
+                    const key = JSON.stringify(e.k), prior = before.get(key);
+                    const changed = !!old && (!prior || (!isSet && !same(prior.v, e.v)));
+                    const name = label(e.k, ev._heap, 0) + (bucketOf.has(key) ? `  (bucket ${bucketOf.get(key)})` : '');
+                    c.append(isSet ? slot(name, 'in set', changed) : slot(name, e.v, changed));
+                }
+                if (!(o.entries || []).length) c.append(h('small', { text: ' (empty)' }));
+            }
         }
         heapCol.append(c);
     }
