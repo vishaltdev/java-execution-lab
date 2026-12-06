@@ -1,324 +1,119 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Step through Java algorithms and see stack frames, heap objects, array changes, and shared references.">
-<title>Java Execution Lab · Interactive JVM Traces</title>
-<style>
-:root{color-scheme:dark;--bg:#0e1524;--panel:#151f32;--border:#30405a;--text:#edf3ff;--muted:#aebed9;--mint:#9aebd0;--blue:#9bd7ff;--gold:#ffd087}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui}main{max-width:1600px;margin:auto;padding:30px clamp(15px,3vw,48px)}a{color:var(--mint)}h1{font-size:clamp(28px,4vw,44px);margin:8px 0}h2{font-size:17px;margin:0}h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}p{color:var(--muted);line-height:1.55}.eyebrow{color:var(--mint);font-size:12px;letter-spacing:.16em;text-transform:uppercase}.toolbar,.panel-head,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.panel-head{justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--border)}.panel{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}.editor{margin:18px 0}.editor summary{cursor:pointer;padding:13px 16px;font-weight:650}.editor-body{padding:0 16px 16px}textarea,button,select{background:#1b2940;color:inherit;border:1px solid #4a607e;border-radius:8px;padding:8px 11px}button,select{font:inherit}button,select,summary{cursor:pointer}button:disabled{opacity:.38;cursor:default}button:hover:not(:disabled){background:#293d59}button.primary{background:var(--mint);color:#102c25;border-color:var(--mint);font-weight:750}textarea{display:block;width:100%;min-height:240px;font:14px/1.55 ui-monospace,monospace;tab-size:4}pre{overflow:auto;margin:0;font:13px/1.65 ui-monospace,monospace}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:16px;align-items:start}.source-panel{position:sticky;top:12px}#source{position:relative;min-height:160px;max-height:55vh;padding:8px 0}.line{display:block;min-width:max-content;padding-right:12px}.num{display:inline-block;width:6ch;color:var(--muted);text-align:right;margin-right:2ch}.num::before{display:inline-block;width:2ch;content:' ';color:var(--mint)}.previous .num::before{content:'✓';color:var(--blue)}.active .num::before{content:'▶'}.active{background:#234b49;color:#e8fff6;box-shadow:inset 3px 0 var(--mint)}.previous:not(.active){background:#1c304a}.transport{padding:12px 16px;border-top:1px solid var(--border)}nav{margin-top:8px}input[type=range]{width:100%;accent-color:var(--mint)}#step{margin-left:auto;color:var(--mint);font-variant-numeric:tabular-nums}.legend{font-size:12px;color:var(--muted);margin:0}.memory-body{padding:0 15px 14px}#memory{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(22px,4vw,60px);padding-right:18px}#memory>div{min-width:0}#edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.card{border:1px solid var(--border);border-radius:9px;background:#19263c;margin:8px 0;padding:9px;overflow-wrap:anywhere}.card strong{display:block;margin-bottom:5px;font:600 13px ui-monospace,monospace}.card small{color:var(--muted)}.current-frame{border-color:var(--blue);background:#20334d}.slots{display:flex;gap:4px;flex-wrap:wrap}.slot{display:flex;gap:6px;justify-content:space-between;border:1px solid #425672;padding:4px 6px;margin:4px 0;border-radius:5px;font:13px ui-monospace,monospace}.slots .slot{flex-direction:column;align-items:center;min-width:36px;background:#142033}.ref{color:var(--blue)}.fresh{border-color:var(--mint)}.changed,.slots .changed{border-color:var(--gold);background:#493820;color:#fff1d7}.console{border-top:1px solid var(--border);padding:12px 15px}.console summary{cursor:pointer}.console pre{white-space:pre-wrap;margin-top:8px;max-height:160px}.status{font-size:13px;min-height:1.4em;margin:8px 0}#method{font:12px ui-monospace,monospace;color:var(--mint)}@media(max-width:900px){.workspace{grid-template-columns:1fr}.source-panel{position:static}#source{max-height:45vh}}
-</style>
-<main>
-<header><div class="eyebrow">Interactive Java debugger</div><h1>Java Execution Lab</h1><p>Step through Java code and see how the call stack, array cells, and object references change.</p></header>
-<nav aria-label="Java lessons">
-<a href="./java-pass-by-value.html">Java references</a>
-<a href="./insertion-sort-java.html">Insertion sort</a>
-<a href=".//sliding-window-java.html">Sliding window</a>
-</nav>
-<div class="toolbar"><label for="demo">Example</label><select id="demo"><option value="array">Shared array</option><option value="object">Linked nodes and aliasing</option></select><button id="load-demo">Load example</button><label>Open trace <input id="import" type="file" accept=".json,application/json"></label><button id="export" disabled>Save trace</button><a id="lesson" href="./sliding-window.html" hidden>Sliding-window lesson</a></div>
-<p id="mode-info">The public viewer plays recorded JVM traces. To trace your own Java code, run the local edition and export a trace.</p>
-<details id="editor" class="editor panel" hidden><summary>Java source and test inputs</summary><div class="editor-body">
-<p>Paste a single-file program with a <code>Main</code> class or a LeetCode <code>Solution</code> with a test call. Run code you trust.</p>
-<label for="mode">Code format</label>
-<select id="mode"><option value="program">Complete Java program</option><option value="solution">LeetCode Solution class</option></select>
-<p><label for="code">Java source</label></p>
-<textarea id="code" spellcheck="false">import java.util.Arrays;
+<title>Java Execution Lab · See data structures run on a real JVM</title>
+<meta name="description" content="Step through real JVM traces of arrays, linked lists, HashMap buckets, red-black TreeMaps, heaps, tries, graphs and DP tables. 37 interview patterns, drawn the way you'd draw them on a whiteboard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d5be3'/%3E%3Cpath d='M9 10h4v12H9zM15 14h4v8h-4zM21 7h4v15h-4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./app.css">
+<script>try { const t = localStorage.getItem('jel-theme'); if (t) document.documentElement.dataset.theme = t; else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+</head>
+<body>
+<header class="top">
+  <button id="menu" class="btn icon" aria-label="Show lessons" aria-expanded="false">☰</button>
+  <a class="brand" href="#">
+    <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="M9 10h4v12H9zM15 14h4v8h-4zM21 7h4v15h-4z" fill="#fff"/></svg>
+    Java Execution Lab <small>real JVM traces</small>
+  </a>
+  <span class="spacer"></span>
+  <label class="btn file-btn hide-sm" title="Open a trace saved from the local runner">Open trace<input id="import" type="file" accept=".json,application/json"></label>
+  <button id="export" class="btn hide-sm" disabled>Save trace</button>
+  <button id="theme" class="btn icon" aria-label="Switch between light and dark" title="Light or dark"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  <a class="btn hide-sm" href="https://github.com/vishaltdev/java-execution-lab">GitHub</a>
+</header>
 
-public class Main {
-    public static void main(String[] args) {
-        int[] values = {5, 2, 4, 1};
-        sort(values);
-        System.out.println(Arrays.toString(values));
-    }
+<div class="shell">
+  <aside id="sidebar" aria-label="Lessons">
+    <input id="search" type="search" placeholder="Find a lesson or pattern" aria-label="Find a lesson">
+    <nav id="lesson-list"></nav>
+    <p class="side-foot">Every lesson is a real recording of a Java 21 program, captured line by line through the Java Debug Interface. Run your own code with the local edition.</p>
+  </aside>
 
-    static void sort(int[] values) {
-        for (int i = 1; i &lt; values.length; i++) {
-            int key = values[i];
-            int j = i - 1;
-            while (j &gt;= 0 &amp;&amp; values[j] &gt; key) {
-                values[j + 1] = values[j];
-                j--;
-            }
-            values[j + 1] = key;
-        }
-    }
-}</textarea>
-<div id="harness" hidden>
-<p><label for="call">Test statements</label> <small>These run inside main. Create any input arrays or nodes here.</small></p>
-<textarea id="call" spellcheck="false" style="min-height:90px">System.out.println(new Solution().lengthOfLongestSubstring("abba"));</textarea>
+  <main id="main">
+    <section class="lesson-head">
+      <p class="crumb" id="crumb"></p>
+      <h1 id="title">Loading…</h1>
+      <p class="question" id="question"></p>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <details id="editor" class="panel editor" hidden>
+      <summary>Run your own Java</summary>
+      <div class="body">
+        <p class="muted">Paste a program with a <code>Main</code> class, or a LeetCode <code>Solution</code> class plus the statements that call it. Only run code you trust; it runs on your machine.</p>
+        <p><label>Format <select id="mode"><option value="program">Complete program (class Main)</option><option value="solution">LeetCode Solution class</option></select></label></p>
+        <textarea id="code" spellcheck="false" aria-label="Java source"></textarea>
+        <div id="harness" hidden>
+          <p><label for="call">Statements to run inside main</label></p>
+          <textarea id="call" spellcheck="false" style="min-height:80px">System.out.println(new Solution().lengthOfLongestSubstring("abba"));</textarea>
+        </div>
+        <p><button id="run" class="btn primary">Record and step through</button></p>
+      </div>
+    </details>
+    <p id="status" class="status" role="status"></p>
+
+    <div class="workspace">
+      <section class="panel code-panel" aria-label="Source code">
+        <header><h2>Source</h2><span id="where"></span></header>
+        <pre id="source"></pre>
+        <div class="explain">
+          <p class="note" id="note"></p>
+          <ul id="changes" aria-live="polite"></ul>
+        </div>
+      </section>
+
+      <section class="panel viz-panel" aria-label="Visualization">
+        <header>
+          <div role="tablist" aria-label="Views">
+            <button role="tab" id="tab-structures" aria-selected="true" aria-controls="structures">Structures</button>
+            <button role="tab" id="tab-memory" aria-selected="false" aria-controls="memory">Stack and heap</button>
+          </div>
+          <div class="legend"><span><i style="background:var(--change)"></i>changed</span><span><i style="background:var(--new)"></i>new</span><span><i style="background:var(--accent)"></i>in range</span></div>
+        </header>
+        <div id="structures" class="tabpanel" role="tabpanel" aria-labelledby="tab-structures"></div>
+        <div id="memory" class="tabpanel" role="tabpanel" aria-labelledby="tab-memory" hidden></div>
+      </section>
+    </div>
+
+    <div class="transport" aria-label="Playback">
+      <div class="row">
+        <button class="tb" id="first" title="Restart (Home)" aria-label="Restart"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+        <button class="tb" id="back" title="Step back (←)" aria-label="Step back"><svg viewBox="0 0 16 16"><path d="M12 2v12L4 8z"/></svg></button>
+        <button class="tb play" id="play" title="Play or pause (Space)" aria-label="Play"><svg viewBox="0 0 16 16"><path d="M4 2v12l10-6z"/></svg></button>
+        <button class="tb" id="next" title="Step into (→)" aria-label="Step into"><svg viewBox="0 0 16 16"><path d="M4 2v12l8-6z"/></svg></button>
+        <button class="tb wide" id="over" title="Step over: stay in this method (Shift+→)">Over</button>
+        <button class="tb wide" id="out" title="Step out: run until this method returns (O)">Out</button>
+        <button class="tb wide" id="cont" title="Run to the next breakpoint (C). Click a line number to set one.">To breakpoint</button>
+        <button class="tb" id="last" title="Jump to the end (End)" aria-label="Jump to the end"><svg viewBox="0 0 16 16"><path d="M2 2v12l8-6zM11 2h2v12h-2z"/></svg></button>
+        <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="timeline">
+        <svg id="spark" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <input type="range" id="seek" min="0" max="0" value="0" aria-label="Step">
+      </div>
+      <p class="kbd-hint">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Shift</kbd>+<kbd>→</kbd> step over, <kbd>O</kbd> step out, <kbd>Space</kbd> play, <kbd>B</kbd> breakpoint on this line, <kbd>C</kbd> run to breakpoint. The shaded line above the slider is call depth over time; dots mark output.</p>
+    </div>
+
+    <div class="below">
+      <section class="panel"><header><h2>Program output</h2><span class="muted" id="out-note"></span></header><pre id="output"></pre></section>
+      <section class="panel"><header><h2>How to read this</h2></header>
+        <div class="tabpanel muted" style="font-size:14px">
+          The highlighted line is about to run; the pictures show memory just before it. Coloured flags under cells and nodes are variables pointing there.
+          Amber marks what the previous line changed, with the old value struck through. Green marks something newly created.
+          Arrows in <b>Stack and heap</b> are references: two arrows into one object means two names for the same thing.
+        </div>
+      </section>
+    </div>
+
+    <section class="concept" id="concept"></section>
+    <nav class="pager" id="pager" aria-label="Lesson navigation"></nav>
+  </main>
 </div>
-<p class="toolbar"><button id="run" class="primary">Run pasted Java</button><button id="example">Load object example</button></p>
-</div></details>
-<p id="status" class="status" role="status"></p>
-<div class="workspace">
-<section class="panel source-panel">
-<header class="panel-head"><h2>Executed source</h2><span id="method"></span></header>
-<pre id="source">Run a program to start stepping.</pre>
-<div class="transport">
-<p class="legend">✓ Previous trace line &nbsp; · &nbsp; ▶ Next line to execute</p>
-<input type="range" id="seek" min="0" max="0" value="0" aria-label="Trace timeline">
-<nav aria-label="Playback"><button id="first">First</button><button id="back">← Back</button><button id="next">Next →</button><button id="last">Last</button><output id="step" aria-live="polite"></output></nav>
-</div></section>
-<section class="panel">
-<header class="panel-head"><h2>Stack &amp; heap</h2><span class="legend">State before the next line</span></header>
-<div class="memory-body">
-<div id="memory">
-<div><h3>Call stack</h3><div id="stack"></div></div>
-<div><h3>Heap objects</h3><div id="heap"></div></div>
-<svg id="edges" aria-hidden="true"></svg>
-</div>
-<p class="legend">Arrows connect references to objects. Green marks a newly visible object. Amber marks a changed value.</p>
-</div>
-<details class="console" id="console"><summary>Program output and diagnostics</summary><pre id="messages"></pre></details>
-</section></div></main>
-<script>
-const get = id => document.getElementById(id);
-let frames = [], lines = [], cursor = 0, recording;
-const firstSeen = new Map();
-let edges = [];
-function el(tag, text, className) {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    if (className) element.className = className;
-    return element;
-}
-function drawEdges() {
-    const svg = get('edges');
-    const ns = 'http://www.w3.org/2000/svg';
-    svg.innerHTML = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7cbce0"/></marker></defs>';
-    const base = svg.getBoundingClientRect();
-    for (const [from, target] of edges) {
-        const to = get('object-' + target);
-        if (!to) continue;
-        const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
-        const x = a.right - base.left, y = a.top + a.height / 2 - base.top;
-        const end = b.left - base.left, top = b.top + 12 - base.top;
-        const sameColumn = x >= end;
-        const dest = sameColumn ? b.right - base.left : end;
-        const bend = sameColumn ? Math.max(x, dest) + 14 : (x + dest) / 2;
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', `M ${x} ${y} C ${bend} ${y}, ${bend} ${top}, ${dest} ${top}`);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', '#7cbce0');
-        path.setAttribute('marker-end', 'url(#arrow)');
-        svg.append(path);
-    }
-}
-window.addEventListener('resize', drawEdges);
-function renderMemory(frame) {
-    edges = [];
-    const stack = get('stack'), heap = get('heap');
-    stack.replaceChildren();
-    heap.replaceChildren();
-    const previous = new Map((frames[cursor - 1]?.heap || []).map(object => [object.id, object]));
-    function slot(name, value, changed) {
-        const box = el('div', '', changed ? 'slot changed' : 'slot');
-        const reference = typeof value === 'object';
-        const display = el('span', reference ? '→ #' + value.ref : value, reference ? 'ref' : '');
-        box.append(el('small', name), display);
-        if (reference) edges.push([display, value.ref]);
-        return box;
-    }
-    const calls = frame?.stack || [];
-    for (const [index, call] of [...calls].reverse().entries()) {
-        const card = el('div', '', index === calls.length - 1 ? 'card current-frame' : 'card');
-        card.append(el('strong', call.method + ' · line ' + call.line));
-        for (const [name, value] of Object.entries(call.locals)) card.append(slot(name, value, false));
-        stack.append(card);
-    }
-    for (const object of [...(frame?.heap || [])].sort((a, b) => firstSeen.get(a.id) - firstSeen.get(b.id) || a.id - b.id)) {
-        const fresh = firstSeen.get(object.id) === cursor;
-        const card = el('div', '', fresh ? 'card fresh' : 'card');
-        card.id = 'object-' + object.id;
-        card.append(el('strong', object.type + ' #' + object.id));
-        const notes = [];
-        if (fresh) notes.push('First visible at this step');
-        if (object.length >= 0) notes.push('length ' + object.length);
-        if (!object.expanded) notes.push('Depth limit');
-        if (object.length > 20 && object.expanded) notes.push('First 20 elements');
-        if (notes.length) card.append(el('small', notes.join(' · ')));
-        const slots = el('div', '', object.length >= 0 ? 'slots' : '');
-        const old = previous.get(object.id);
-        for (const item of object.slots) {
-            const prior = old?.slots.find(entry => entry.name === item.name);
-            slots.append(slot(item.name, item.value, !!prior && JSON.stringify(prior.value) !== JSON.stringify(item.value)));
-        }
-        card.append(slots);
-        heap.append(card);
-    }
-    if (!frame?.heap.length) heap.append(el('p', 'No visible object references.'));
-    drawEdges();
-}
-function show(index) {
-    cursor = Math.max(0, Math.min(index, frames.length - 1));
-    const frame = frames[cursor];
-    const previous = frames[cursor - 1];
-    lines.forEach((line, i) => {
-        line.classList.toggle('active', i === frame?.line - 1);
-        line.classList.toggle('previous', i === previous?.line - 1);
-    });
-    const active = lines[frame?.line - 1];
-    const sourcePanel = get('source');
-    if (active && (active.offsetTop < sourcePanel.scrollTop ||
-        active.offsetTop + active.offsetHeight > sourcePanel.scrollTop + sourcePanel.clientHeight)) {
-        sourcePanel.scrollTop = Math.max(0, active.offsetTop - sourcePanel.clientHeight / 3);
-    }
-    get('seek').value = cursor;
-    get('seek').disabled = !frame;
-    get('back').disabled = cursor === 0;
-    get('next').disabled = cursor >= frames.length - 1;
-    get('first').disabled = get('back').disabled;
-    get('last').disabled = get('next').disabled;
-    get('step').textContent = frame ? (cursor + 1) + ' / ' + frames.length : '';
-    get('method').textContent = frame ? frame.method + ' · line ' + frame.line : '';
-    renderMemory(frame);
-}
-get('mode').onchange = () => { get('harness').hidden = get('mode').value !== 'solution'; };
-get('example').onclick = () => {
-    get('mode').value = 'program';
-    get('harness').hidden = true;
-    get('code').value = `public class Main {
-    static class Node {
-        int value;
-        Node next;
-
-        Node(int value, Node next) {
-            this.value = value;
-            this.next = next;
-        }
-    }
-
-    public static void main(String[] args) {
-        Node tail = new Node(2, null);
-        Node head = new Node(1, tail);
-        Node alias = head;
-        alias.value = 7;
-        System.out.println(head.value);
-    }
-}`;
-    get('code').focus();
-};
-get('first').onclick = () => show(0);
-get('last').onclick = () => show(frames.length - 1);
-document.addEventListener('keydown', event => {
-    if (event.target.matches('textarea,input,select,button,[contenteditable]') ||
-        event.altKey || event.ctrlKey || event.metaKey || !frames.length) return;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        show(cursor + (event.key === 'ArrowLeft' ? -1 : 1));
-    }
-});
-get('back').onclick = () => show(cursor - 1);
-get('next').onclick = () => show(cursor + 1);
-get('seek').oninput = e => show(Number(e.target.value));
-get('run').onclick = async () => {
-    get('run').disabled = true;
-    get('status').textContent = 'Compiling and recording Java execution…';
-    get('messages').textContent = '';
-    frames = [];
-    lines = [];
-    get('source').replaceChildren();
-    show(0);
-    const source = get('mode').value === 'solution'
-        ? 'import java.util.*;\n' + get('code').value.replace(/\bpublic\s+class\s+Solution\b/, 'class Solution') +
-          '\nclass Main {\n    public static void main(String[] args) throws Exception {\n' +
-          get('call').value + '\n    }\n}\n'
-        : get('code').value;
-    try {
-        const response = await fetch('/debug', {
-            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(source)
-        });
-        if (!response.ok) throw new Error('Server returned ' + response.status);
-        const data = await response.json();
-        loadTrace(source, data);
-    } catch (error) {
-        get('status').textContent = error.message;
-    } finally {
-        get('run').disabled = false;
-    }
-};
-function loadTrace(source, data) {
-        const events = data.events || [];
-        if (typeof source !== 'string' || source.length > 65536 || !Array.isArray(events) ||
-            events.length > 2000 || events.some(event => !event || typeof event !== 'object' ||
-            (event.line > 0 && (!Array.isArray(event.stack) || !Array.isArray(event.heap))))) {
-            throw new Error('Choose a trace exported by Java Execution Lab.');
-        }
-        recording = {version:1, source, events, error:data.error || ''};
-        get('export').disabled = !events.length;
-        frames = events.filter(event => event.line > 0);
-        firstSeen.clear();
-        frames.forEach((frame, index) => {
-            for (const object of frame.heap) {
-                if (!firstSeen.has(object.id)) firstSeen.set(object.id, index);
-            }
-        });
-        lines = source.split('\n').map((code, i) => {
-            const line = document.createElement('span');
-            const number = document.createElement('span');
-            line.className = 'line';
-            number.className = 'num';
-            number.textContent = i + 1;
-            line.append(number, code);
-            return line;
-        });
-        get('source').replaceChildren(...lines);
-        get('seek').max = Math.max(0,frames.length - 1);
-        get('messages').textContent = events.filter(event => !event.line)
-            .map(event => event.stdout ?? event.stderr ?? event.notice ?? '').join('') + (data.error || '');
-        get('status').textContent = frames.length ? 'Trace ready.' : 'No steps captured. Check the diagnostics.';
-        get('console').open = !!get('messages').textContent;
-        if (frames.length) get('editor').open = false;
-        show(0);
-}
-async function demo() {
-    try {
-        const response = await fetch('./' + get('demo').value + '.json');
-        if (!response.ok) throw new Error('Example could not be loaded.');
-        const trace = await response.json();
-        loadTrace(trace.source, trace);
-    } catch (error) {
-        get('status').textContent = error.message;
-    }
-}
-get('load-demo').onclick = demo;
-get('demo').onchange = demo;
-get('import').onchange = async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-    try {
-        if (file.size > 30_000_000) throw new Error('Trace files must be under 30 MB.');
-        const trace = JSON.parse(await file.text());
-        if (trace.version !== 1) throw new Error('Unsupported trace version.');
-        loadTrace(trace.source, trace);
-    } catch (error) {
-        get('status').textContent = 'Could not open trace. ' + error.message;
-    } finally {
-        event.target.value = '';
-    }
-};
-get('export').onclick = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(recording)], {type:'application/json'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'java-execution-trace.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-async function start() {
-    show(0);
-    try {
-        const response = await fetch('./local-mode.json');
-        if (response.ok && (await response.json()).enabled) {
-            get('editor').hidden = false;
-            get('lesson').hidden = false;
-            get('mode-info').textContent = 'Local runner available. Run trusted Java programs or explore a recorded example.';
-        }
-    } catch {}
-    const example = new URLSearchParams(location.search).get('demo');
-    if (example === 'array' || example === 'object') get('demo').value = example;
-    await demo();
-}
-start();
-</script>
+<script src="./app.js"></script>
+</body>
 </html>
